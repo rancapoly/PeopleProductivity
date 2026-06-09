@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cadence · People Productivity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* =========================================================
+   DESIGN TOKENS
+   ========================================================= */
+:root {
+  --accent: #5b54e8;
+  --accent-ink: #ffffff;
+
+  /* light theme neutrals */
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #f8f9fb;
+  --border: #e7e8ee;
+  --border-strong: #d6d8e0;
+  --text: #1c1d22;
+  --muted: #6b6e7b;
+  --faint: #9a9da9;
+
+  --pos: #1f9d63;
+  --neg: #d8533a;
+
+  /* data-viz categorical (light) */
+  --dv-1: #5b54e8;
+  --dv-2: #16a4a0;
+  --dv-3: #e8993a;
+  --dv-4: #d8533a;
+  --dv-5: #8b5cf6;
+  --dv-6: #3b82c4;
+
+  --radius: 14px;
+  --radius-sm: 9px;
+  --shadow-sm: 0 1px 2px rgba(20,22,30,.05), 0 1px 1px rgba(20,22,30,.04);
+  --shadow-md: 0 4px 16px rgba(20,22,30,.07), 0 1px 3px rgba(20,22,30,.05);
+  --shadow-lg: 0 18px 48px rgba(20,22,30,.14);
+
+  --font: "Hanken Grotesk", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --rail-w: 264px;
+  --pad: 22px;
+}
+
+[data-theme="dark"] {
+  --bg: #0d0e12;
+  --surface: #16181f;
+  --surface-2: #1c1f28;
+  --border: #262a35;
+  --border-strong: #333845;
+  --text: #ecedf1;
+  --muted: #9a9eac;
+  --faint: #6b7080;
+  --pos: #34c47d;
+  --neg: #f0674a;
+  --dv-1: #8079ff;
+  --dv-2: #2ed3cd;
+  --dv-3: #f0ab52;
+  --dv-4: #f0674a;
+  --dv-5: #a78bfa;
+  --dv-6: #5aa2e0;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
+  --shadow-md: 0 6px 20px rgba(0,0,0,.45);
+  --shadow-lg: 0 24px 60px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+#root { height: 100vh; }
+
+/* =========================================================
+   APP SHELL
+   ========================================================= */
+.app {
+  display: grid;
+  grid-template-columns: var(--rail-w) 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
+.app.layout-focus { grid-template-columns: 0 1fr; }
+.app.layout-focus .rail { transform: translateX(-100%); opacity: 0; pointer-events: none; }
+
+.density-compact { --pad: 16px; }
+.density-comfortable { --pad: 26px; }
+
+/* ---------- RAIL ---------- */
+.rail {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 18px 14px;
+  gap: 8px;
+  overflow: hidden;
+  transition: transform .3s ease, opacity .3s ease;
+}
+.rail__brand { display: flex; align-items: center; gap: 11px; padding: 6px 8px 14px; }
+.brand-mark { flex: none; display: flex; filter: drop-shadow(0 3px 8px color-mix(in oklab, var(--accent) 40%, transparent)); }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
+.brand-text strong { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.brand-text span { font-size: 11.5px; color: var(--muted); }
+
+.rail__new {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 11px 12px; margin-bottom: 6px;
+  background: var(--accent); color: var(--accent-ink);
+  border: none; border-radius: var(--radius-sm);
+  font-family: var(--font); font-size: 13.5px; font-weight: 600;
+  cursor: pointer; box-shadow: var(--shadow-sm);
+  transition: filter .15s, transform .1s;
+}
+.rail__new svg { flex: none; }
+.rail__new span { white-space: nowrap; }
+.rail__new:hover { filter: brightness(1.07); }
+.rail__new:active { transform: translateY(1px); }
+
+.rail__section { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); padding: 12px 10px 5px; }
+.rail__convos { display: flex; flex-direction: column; gap: 1px; }
+.convo {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 10px; border: none; background: transparent;
+  border-radius: var(--radius-sm); cursor: pointer;
+  font-family: var(--font); font-size: 13px; color: var(--muted);
+  text-align: left; width: 100%;
+  white-space: nowrap; overflow: hidden;
+}
+.convo svg { flex: none; opacity: .7; }
+.convo span { overflow: hidden; text-overflow: ellipsis; }
+.convo:hover { background: var(--surface-2); color: var(--text); }
+.convo.is-active { background: color-mix(in oklab, var(--accent) 12%, var(--surface)); color: var(--text); font-weight: 600; }
+.convo.is-active svg { color: var(--accent); opacity: 1; }
+
+.dataset-card {
+  margin: 4px 6px; padding: 12px; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--surface-2);
+}
+.dataset-card__row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; font-family: var(--mono); }
+.dataset-card__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pos); box-shadow: 0 0 0 3px color-mix(in oklab, var(--pos) 22%, transparent); }
+.dataset-card__meta { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.dataset-card__meta.dim { color: var(--faint); margin-top: 2px; }
+
+.rail__foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); }
+.user-chip { display: flex; align-items: center; gap: 10px; padding: 6px 8px; }
+.user-chip__avatar { width: 32px; height: 32px; border-radius: 50%; background: color-mix(in oklab, var(--accent) 18%, var(--surface)); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+.user-chip__text { display: flex; flex-direction: column; line-height: 1.2; }
+.user-chip__text strong { font-size: 13px; }
+.user-chip__text span { font-size: 11px; color: var(--muted); }
+
+/* ---------- MAIN ---------- */
+.main { display: flex; flex-direction: column; min-width: 0; height: 100vh; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px var(--pad); border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--surface) 70%, transparent);
+  backdrop-filter: blur(8px); flex: none;
+}
+.topbar__title h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.topbar__sub { font-size: 12px; color: var(--muted); }
+.topbar__actions { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.topbar__link { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-weight: 600; padding: 6px 11px; border: 1px solid var(--border); border-radius: 100px; transition: border-color .15s, color .15s; }
+.topbar__link:hover { border-color: var(--accent); color: var(--accent); }
+.topbar__divider { width: 1px; height: 18px; background: var(--border); }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pos); box-shadow: 0 0 0 3px color-mix(in oklab, var(--pos) 22%, transparent); animation: pulse 2.4s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+
+/* ---------- THREAD ---------- */
+.thread { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
+.thread__inner { max-width: 920px; margin: 0 auto; padding: 26px var(--pad) 16px; display: flex; flex-direction: column; gap: 22px; }
+.layout-focus .thread__inner { max-width: 860px; }
+
+.msg { display: flex; gap: 13px; }
+.msg--user { justify-content: flex-end; }
+.msg--user .bubble {
+  background: var(--accent); color: var(--accent-ink);
+  padding: 11px 16px; border-radius: 16px 16px 4px 16px;
+  font-size: 14.5px; max-width: 70%; box-shadow: var(--shadow-sm);
+  line-height: 1.45;
+}
+.msg--bot { align-items: flex-start; }
+.bot-avatar {
+  flex: none; width: 30px; height: 30px; border-radius: 9px;
+  background: color-mix(in oklab, var(--accent) 14%, var(--surface));
+  color: var(--accent); display: grid; place-items: center; margin-top: 2px;
+  border: 1px solid color-mix(in oklab, var(--accent) 22%, var(--border));
+}
+.bot-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+.interpret { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+.interpret__route { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.interpret__pill { background: color-mix(in oklab, var(--accent) 12%, var(--surface)); color: var(--accent); padding: 2px 9px; border-radius: 100px; font-weight: 600; font-size: 11.5px; }
+.interpret__sep { color: var(--faint); }
+.interpret__kv { font-weight: 500; }
+
+.narrative { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--text); max-width: 68ch; text-wrap: pretty; }
+
+.followups { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+
+/* block entrance — transform-only so a backgrounded tab never freezes content hidden */
+.block-anim { animation: blockIn .5s cubic-bezier(.4,0,.2,1) both; }
+@keyframes blockIn { from { transform: translateY(12px); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .block-anim { animation: none; } }
+
+/* ---------- CHIPS ---------- */
+.chip {
+  background-color: var(--surface); border: 1px solid var(--border);
+  padding: 7px 13px; border-radius: 100px; cursor: pointer;
+  font-family: var(--font); font-size: 12.5px; color: var(--text); font-weight: 500;
+  white-space: nowrap; transition: border-color .15s, transform .1s;
+}
+.chip:hover { border-color: var(--accent); background-color: color-mix(in oklab, var(--accent) 7%, var(--surface)); }
+.chip:active { transform: translateY(1px); }
+.chip--ghost { background-color: transparent; color: var(--muted); border-style: dashed; }
+.chip--ghost:hover { color: var(--accent); }
+
+/* ---------- THINKING ---------- */
+.thinking { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.thinking__stage { font-size: 13px; color: var(--muted); font-family: var(--mono); }
+.dots { display: inline-flex; gap: 4px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: bounce 1.1s infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; }
+.dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes bounce { 0%,80%,100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-4px); } }
+
+/* ---------- COMPOSER ---------- */
+.composer { flex: none; border-top: 1px solid var(--border); background: var(--surface); }
+.composer__inner { max-width: 920px; margin: 0 auto; padding: 14px var(--pad) 16px; }
+.suggested { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; scrollbar-width: thin; }
+.suggested::-webkit-scrollbar { height: 0; }
+.inputbar {
+  display: flex; align-items: flex-end; gap: 10px;
+  background: var(--surface-2); border: 1.5px solid var(--border-strong);
+  border-radius: 14px; padding: 8px 8px 8px 16px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.inputbar:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 14%, transparent); }
+.inputbar textarea {
+  flex: 1; border: none; background: transparent; resize: none;
+  font-family: var(--font); font-size: 14.5px; color: var(--text);
+  line-height: 1.5; padding: 6px 0; max-height: 120px; outline: none;
+}
+.inputbar textarea::placeholder { color: var(--faint); }
+.send {
+  flex: none; width: 38px; height: 38px; border-radius: 10px;
+  background: var(--accent); color: var(--accent-ink); border: none;
+  display: grid; place-items: center; cursor: pointer; transition: filter .15s, opacity .15s;
+}
+.send:hover:not(:disabled) { filter: brightness(1.08); }
+.send:disabled { opacity: .4; cursor: default; }
+.composer__hint { font-size: 11px; color: var(--faint); text-align: center; margin-top: 9px; }
+
+/* =========================================================
+   VIZ CARDS
+   ========================================================= */
+.viz-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; }
+.viz-card__head { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px 0; }
+.viz-card__title { font-size: 13px; font-weight: 700; letter-spacing: -.005em; }
+.viz-card__body { padding: 14px 16px 16px; }
+
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.grid { stroke: var(--border); stroke-width: 1; }
+.axis { fill: var(--faint); font-size: 10px; font-family: var(--mono); }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.legend__item { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.legend__item i { width: 11px; height: 3px; border-radius: 2px; }
+
+/* bars */
+.bars { display: flex; flex-direction: column; gap: 11px; }
+.bar-row { display: grid; grid-template-columns: 132px 1fr 48px; align-items: center; gap: 12px; }
+.bar-row__label { font-size: 12.5px; color: var(--text); font-weight: 500; text-align: right; }
+.bar-row__track { height: 22px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+.bar-row__fill { height: 100%; border-radius: 6px; transition: width .85s cubic-bezier(.4,0,.2,1); min-width: 3px; }
+.bar-row__val { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--text); }
+
+/* stat grid */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; }
+.stat__label { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+.stat__value { font-family: var(--mono); font-size: 27px; font-weight: 600; letter-spacing: -.02em; margin-top: 6px; line-height: 1; }
+.stat__unit { font-size: 15px; color: var(--faint); margin-left: 2px; }
+.stat__foot { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; min-height: 18px; }
+.spark { width: 96px; height: 28px; }
+.delta { font-size: 12px; font-weight: 700; font-family: var(--mono); }
+.delta--pos { color: var(--pos); }
+.delta--neg { color: var(--neg); }
+
+/* heatmap */
+.heatmap { display: grid; gap: 5px; }
+.heatmap__corner {}
+.heatmap__day { font-size: 11px; color: var(--muted); text-align: center; font-weight: 600; }
+.heatmap__rowlabel { font-size: 12.5px; color: var(--text); display: flex; align-items: center; font-weight: 500; }
+.heatmap__cell { aspect-ratio: 16/9; border-radius: 6px; display: grid; place-items: center; font-family: var(--mono); font-size: 11.5px; font-weight: 600; position: relative; }
+
+/* table */
+.table-wrap { overflow-x: auto; margin: -2px -2px; }
+.dtable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dtable th { text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); border-bottom: 1.5px solid var(--border); cursor: pointer; white-space: nowrap; user-select: none; }
+.dtable th:hover { color: var(--text); }
+.dtable th.is-sorted { color: var(--accent); }
+.caret { margin-left: 3px; }
+.dtable td { padding: 9px 10px; border-bottom: 1px solid var(--border); }
+.dtable tbody tr:last-child td { border-bottom: none; }
+.dtable tbody tr:hover { background: var(--surface-2); }
+.cell-name { font-weight: 600; }
+.cell-muted { color: var(--muted); }
+.cell-mono { font-family: var(--mono); }
+.wb-pill { font-family: var(--mono); font-weight: 600; padding: 2px 8px; border-radius: 100px; font-size: 12px;
+  background: color-mix(in oklab, var(--pos) calc((var(--wb) - 30) * 1.1%), var(--neg)); color: #fff; }
+
+/* flags */
+.flags { display: flex; flex-direction: column; gap: 9px; }
+.flag { display: flex; align-items: center; gap: 12px; padding: 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.flag__avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; background: color-mix(in oklab, var(--dv-3) 22%, var(--surface)); color: var(--dv-3); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+.flag__main { flex: 1; min-width: 0; }
+.flag__name { font-size: 13.5px; font-weight: 600; }
+.flag__role { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.flag__reason { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.flag__cta { flex: none; background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); padding: 7px 13px; border-radius: 8px; font-family: var(--font); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, color .15s; }
+.flag__cta:hover { border-color: var(--accent); color: var(--accent); }
+.empty { text-align: center; padding: 24px; color: var(--muted); font-size: 13.5px; }
+
+/* responsive */
+@media (max-width: 880px) {
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .bar-row { grid-template-columns: 100px 1fr 42px; }
+}
+@media (max-width: 720px) {
+  .app, .app.layout-focus { grid-template-columns: 1fr; }
+  .rail { position: fixed; z-index: 20; width: var(--rail-w); height: 100vh; box-shadow: var(--shadow-lg); transform: translateX(-100%); }
+}
+
+/* scrollbars */
+.thread::-webkit-scrollbar { width: 10px; }
+.thread::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; border: 3px solid var(--bg); }
+.thread::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- =========================================================
+     data — Synthetic HR productivity dataset + NLP→data router
+     Attaches window.HRData and window.routeQuery(text)
+     Deterministic (seeded) so the prototype is stable across reloads.
+     ========================================================= -->
+<script>
+(function () {
+  "use strict";
+
+  // ---- tiny seeded PRNG (mulberry32) -------------------------
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rand = mulberry32(20260608);
+  const rint = (lo, hi) => Math.floor(rand() * (hi - lo + 1)) + lo;
+  const rfloat = (lo, hi) => rand() * (hi - lo) + lo;
+  const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  // ---- periods: last 12 ISO weeks ----------------------------
+  const PERIODS = [];
+  for (let i = 11; i >= 0; i--) {
+    const wk = 24 - i; // ending around W24 of 2026
+    PERIODS.push("W" + String(wk).padStart(2, "0"));
+  }
+
+  // ---- teams -------------------------------------------------
+  const TEAM_DEFS = [
+    { id: "eng",     name: "Engineering",      base: 78, vol: 6, trend: +0.6, wellbeing: 71, size: 9 },
+    { id: "design",  name: "Design",           base: 82, vol: 4, trend: +0.4, wellbeing: 79, size: 5 },
+    { id: "sales",   name: "Sales",            base: 74, vol: 9, trend: -0.5, wellbeing: 64, size: 8 },
+    { id: "support", name: "Customer Support", base: 80, vol: 5, trend: +0.2, wellbeing: 68, size: 7 },
+    { id: "mktg",    name: "Marketing",        base: 76, vol: 7, trend: +0.9, wellbeing: 75, size: 5 },
+  ];
+
+  // smooth-ish series generator around a base with drift
+  function makeSeries(base, vol, trend) {
+    const out = [];
+    let v = base + rfloat(-vol, vol);
+    for (let i = 0; i < PERIODS.length; i++) {
+      v += trend + rfloat(-vol, vol) * 0.5;
+      out.push(Math.round(clamp(v, 35, 99)));
+    }
+    return out;
+  }
+
+  const teams = TEAM_DEFS.map((t) => {
+    const productivity = makeSeries(t.base, t.vol, t.trend);
+    const focusHours = productivity.map((p) => +(clamp(p / 100 * 28 + rfloat(-3, 3), 12, 32)).toFixed(1));
+    const tasks = productivity.map((p) => Math.round(p / 100 * t.size * 11 + rint(-6, 6)));
+    const wellbeing = makeSeries(t.wellbeing, 3, t.trend * 0.3);
+    return { ...t, productivity, focusHours, tasks, wellbeing };
+  });
+
+  // ---- people ------------------------------------------------
+  const FIRST = ["Amara", "Liam", "Sofia", "Noah", "Priya", "Diego", "Mei", "Jonas", "Yara",
+    "Tomas", "Ines", "Kwame", "Hana", "Oskar", "Lucia", "Ravi", "Nora", "Ezra",
+    "Talia", "Marcus", "Freya", "Idris", "Camila", "Soren", "Aisha", "Felix",
+    "Maya", "Andre", "Zoe", "Hugo", "Leila", "Pavel", "Nadia", "Theo"];
+  const LAST = ["Okafor", "Bennett", "Rossi", "Park", "Sharma", "Mendez", "Tan", "Berg",
+    "Haddad", "Silva", "Costa", "Mensah", "Kim", "Lindqvist", "Moreau", "Nair",
+    "Holt", "Stein", "Cohen", "Adler", "Lund", "Rahman", "Reyes", "Dahl"];
+  const ROLES = {
+    eng: ["Software Engineer", "Senior Engineer", "Staff Engineer", "Eng Manager", "QA Engineer"],
+    design: ["Product Designer", "Senior Designer", "Design Lead", "UX Researcher"],
+    sales: ["Account Executive", "SDR", "Sales Manager", "Solutions Eng"],
+    support: ["Support Specialist", "Senior Support", "Support Lead", "Escalations"],
+    mktg: ["Content Strategist", "Growth Marketer", "Marketing Lead", "Brand Designer"],
+  };
+
+  const people = [];
+  let pid = 1;
+  teams.forEach((team) => {
+    for (let i = 0; i < team.size; i++) {
+      const prodNow = clamp(team.productivity[PERIODS.length - 1] + rint(-12, 12), 38, 99);
+      const prodPrev = clamp(prodNow - rint(-9, 9), 38, 99);
+      const series = makeSeries(prodNow - team.trend * 12, team.vol + 2, team.trend);
+      // force last point near prodNow for consistency
+      series[series.length - 1] = prodNow;
+      people.push({
+        id: "p" + pid++,
+        name: pick(FIRST) + " " + pick(LAST),
+        team: team.id,
+        teamName: team.name,
+        role: pick(ROLES[team.id]),
+        productivity: prodNow,
+        delta: prodNow - prodPrev,
+        tasks: Math.round(prodNow / 100 * 14 + rint(-3, 4)),
+        focusHours: +(clamp(prodNow / 100 * 26 + rfloat(-4, 4), 8, 34)).toFixed(1),
+        wellbeing: clamp(team.wellbeing[PERIODS.length - 1] + rint(-14, 12), 30, 96),
+        tenureMo: rint(3, 71),
+        series,
+      });
+    }
+  });
+
+  // ---- org-level aggregates ----------------------------------
+  function avgAcross(key) {
+    return PERIODS.map((_, i) =>
+      Math.round(teams.reduce((s, t) => s + t[key][i] * t.size, 0) /
+        teams.reduce((s, t) => s + t.size, 0))
+    );
+  }
+  const org = {
+    productivity: avgAcross("productivity"),
+    wellbeing: avgAcross("wellbeing"),
+    focusHours: PERIODS.map((_, i) =>
+      +(teams.reduce((s, t) => s + t.focusHours[i] * t.size, 0) /
+        teams.reduce((s, t) => s + t.size, 0)).toFixed(1)),
+    tasks: PERIODS.map((_, i) => teams.reduce((s, t) => s + t.tasks[i], 0)),
+    headcount: teams.reduce((s, t) => s + t.size, 0),
+  };
+
+  // ---- weekly activity heatmap (avg focus by weekday) --------
+  const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+  const heatmap = teams.map((t) => ({
+    team: t.id,
+    teamName: t.name,
+    row: WEEKDAYS.map((d, di) => {
+      // peak mid-week, dip Friday
+      const shape = [0.82, 0.95, 1.0, 0.9, 0.62][di];
+      return Math.round(clamp(t.productivity[PERIODS.length - 1] * shape + rint(-5, 5), 20, 100));
+    }),
+  }));
+
+  window.HRData = { PERIODS, WEEKDAYS, teams, people, org, heatmap };
+
+  /* ============================================================
+     NLP → data router
+     Lightweight intent classifier + entity extractor.
+     Returns a "response plan": { intent, entities, narrative, blocks[] }
+     Each block = { type, props } the renderer turns into a component.
+     ============================================================ */
+
+  const TEAM_LOOKUP = {};
+  teams.forEach((t) => {
+    TEAM_LOOKUP[t.id] = t;
+    TEAM_LOOKUP[t.name.toLowerCase()] = t;
+  });
+  TEAM_LOOKUP["engineering"] = TEAM_LOOKUP["eng"];
+  TEAM_LOOKUP["support"] = TEAM_LOOKUP["support"];
+  TEAM_LOOKUP["customer support"] = TEAM_LOOKUP["support"];
+  TEAM_LOOKUP["marketing"] = TEAM_LOOKUP["mktg"];
+
+  function extractTeam(q) {
+    for (const key of Object.keys(TEAM_LOOKUP)) {
+      if (q.includes(key)) return TEAM_LOOKUP[key];
+    }
+    return null;
+  }
+
+  function extractMetric(q) {
+    if (/well|burnout|wellbeing|health|happ|stress|balance/.test(q)) return "wellbeing";
+    if (/focus|deep work|hours/.test(q)) return "focusHours";
+    if (/task|ticket|deliver|throughput|output/.test(q)) return "tasks";
+    return "productivity";
+  }
+
+  const METRIC_LABEL = {
+    productivity: "Productivity index",
+    wellbeing: "Wellbeing index",
+    focusHours: "Focus hours / person",
+    tasks: "Tasks completed",
+  };
+
+  function score(q, words) {
+    return words.reduce((s, w) => s + (q.includes(w) ? 1 : 0), 0);
+  }
+
+  function trendWord(delta) {
+    if (delta > 1.5) return "up";
+    if (delta < -1.5) return "down";
+    return "flat";
+  }
+
+  function routeQuery(text) {
+    const q = (text || "").toLowerCase().trim();
+    const team = extractTeam(q);
+    const metric = extractMetric(q);
+    const scopeName = team ? team.name : "the whole org";
+
+    const intents = {
+      trend:    score(q, ["trend", "over time", "weekly", "week over week", "trajectory", "history", "past", "last 12", "movement", "change over"]),
+      compare:  score(q, ["compare", "rank", "ranking", "top", "best", "worst", "which team", "leaderboard", "versus", "vs", "highest", "lowest", "across teams"]),
+      table:    score(q, ["table", "list", "everyone", "roster", "individual", "people", "names", "report", "breakdown by person", "members", "show me all"]),
+      heatmap:  score(q, ["heatmap", "by day", "weekday", "when", "what day", "activity", "pattern", "calendar"]),
+      summary:  score(q, ["summary", "overview", "how are we", "how is", "doing", "this week", "snapshot", "status", "health", "tldr", "recap"]),
+      flag:     score(q, ["risk", "burnout", "flag", "concern", "attention", "struggling", "drop", "declin", "alert", "watch", "check-in", "check in", "1:1", "one on one", "needs help", "support", "overload"]),
+    };
+    // metric mentions of wellbeing nudge toward flag/summary
+    if (metric === "wellbeing") intents.flag += 1;
+
+    let intent = Object.keys(intents).reduce((a, b) => (intents[b] > intents[a] ? b : a), "summary");
+    if (Object.values(intents).every((v) => v === 0)) intent = "summary";
+
+    const entities = { team: team ? team.id : "org", teamName: scopeName, metric, metricLabel: METRIC_LABEL[metric], period: "last 12 weeks" };
+
+    // ---- build blocks per intent -----------------------------
+    let narrative = "";
+    const blocks = [];
+
+    const seriesFor = (m) => (team ? team[m] : org[m]);
+
+    if (intent === "trend") {
+      const ser = seriesFor(metric);
+      const delta = ser[ser.length - 1] - ser[0];
+      const tw = trendWord(delta);
+      narrative = `${METRIC_LABEL[metric]} for ${scopeName} is trending ${tw === "up" ? "upward" : tw === "down" ? "downward" : "flat"} over the ${PERIODS.length}-week window — from ${ser[0]} to ${ser[ser.length - 1]} (${delta >= 0 ? "+" : ""}${delta}).`;
+      const dsets = team
+        ? [{ label: team.name, values: ser, key: team.id }]
+        : teams.slice(0, 3).map((t) => ({ label: t.name, values: t[metric], key: t.id }))
+            .concat([{ label: "Org avg", values: org[metric], key: "org", emphasis: true }]);
+      blocks.push({ type: "line", props: { title: `${METRIC_LABEL[metric]} · ${scopeName}`, labels: PERIODS, datasets: dsets, unit: metric === "focusHours" ? "h" : "" } });
+      blocks.push({ type: "stat", props: { stats: [
+        { label: "Latest", value: ser[ser.length - 1], unit: metric === "focusHours" ? "h" : "" },
+        { label: "Δ vs. start", value: (delta >= 0 ? "+" : "") + delta, tone: delta >= 0 ? "pos" : "neg" },
+        { label: "Peak", value: Math.max(...ser) },
+        { label: "Trough", value: Math.min(...ser) },
+      ] } });
+    }
+
+    else if (intent === "compare") {
+      const rows = teams.map((t) => ({ label: t.name, value: t[metric][t[metric].length - 1], key: t.id }))
+        .sort((a, b) => b.value - a.value);
+      const leader = rows[0], laggard = rows[rows.length - 1];
+      narrative = `Ranking teams by ${METRIC_LABEL[metric].toLowerCase()} this week: ${leader.label} leads at ${leader.value}, while ${laggard.label} trails at ${laggard.value}.`;
+      blocks.push({ type: "bar", props: { title: `${METRIC_LABEL[metric]} by team · current week`, rows, unit: metric === "focusHours" ? "h" : "" } });
+    }
+
+    else if (intent === "table") {
+      let roster = people.slice();
+      if (team) roster = roster.filter((p) => p.team === team.id);
+      roster = roster.sort((a, b) => b.productivity - a.productivity);
+      narrative = `${roster.length} people${team ? " in " + team.name : " across the org"}, sorted by productivity index. Click a column header to re-sort.`;
+      blocks.push({ type: "table", props: { title: `People · ${scopeName}`, rows: roster.slice(0, 14) } });
+    }
+
+    else if (intent === "heatmap") {
+      let hm = heatmap.slice();
+      if (team) hm = hm.filter((h) => h.team === team.id);
+      narrative = `Productivity by weekday shows the classic mid-week peak and a Friday dip${team ? " for " + team.name : " across teams"}.`;
+      blocks.push({ type: "heatmap", props: { title: `Activity by weekday · ${scopeName}`, days: WEEKDAYS, rows: hm } });
+    }
+
+    else if (intent === "flag") {
+      // people at risk: low wellbeing or steep negative delta
+      let pool = people.slice();
+      if (team) pool = pool.filter((p) => p.team === team.id);
+      const flagged = pool.filter((p) => p.wellbeing < 58 || p.delta <= -6)
+        .sort((a, b) => (a.wellbeing - a.delta) - (b.wellbeing - b.delta))
+        .slice(0, 6);
+      narrative = `${flagged.length} ${flagged.length === 1 ? "person needs" : "people need"} a check-in${team ? " in " + team.name : ""} — flagged for low wellbeing or a sharp productivity drop. This is a prompt for a conversation, not a verdict.`;
+      blocks.push({ type: "flags", props: { title: `Suggested check-ins · ${scopeName}`, rows: flagged } });
+    }
+
+    else { // summary
+      const ser = seriesFor("productivity");
+      const wb = seriesFor("wellbeing");
+      const delta = ser[ser.length - 1] - ser[ser.length - 2];
+      narrative = `Snapshot for ${scopeName}, week ${PERIODS[PERIODS.length - 1]}. Productivity is ${ser[ser.length - 1]} (${delta >= 0 ? "+" : ""}${delta} vs. last week) with wellbeing at ${wb[wb.length - 1]}.`;
+      blocks.push({ type: "stat", props: { stats: [
+        { label: "Productivity", value: ser[ser.length - 1], delta, tone: delta >= 0 ? "pos" : "neg", spark: ser },
+        { label: "Wellbeing", value: wb[wb.length - 1], spark: wb },
+        { label: "Avg focus hrs", value: (team ? team.focusHours : org.focusHours)[PERIODS.length - 1], unit: "h" },
+        { label: "Tasks this wk", value: (team ? team.tasks : org.tasks)[PERIODS.length - 1] },
+      ] } });
+      const dsets = team
+        ? [{ label: team.name, values: team.productivity, key: team.id }]
+        : [{ label: "Org avg", values: org.productivity, key: "org", emphasis: true }];
+      blocks.push({ type: "line", props: { title: `Productivity · ${scopeName}`, labels: PERIODS, datasets: dsets, compact: true } });
+    }
+
+    return { intent, entities, narrative, blocks, raw: text };
+  }
+
+  window.routeQuery = routeQuery;
+
+  // suggested starter prompts
+  window.SUGGESTED = [
+    "How are we doing this week?",
+    "Show the productivity trend for Engineering",
+    "Compare productivity across all teams",
+    "Who might need a check-in?",
+    "List everyone in Sales by productivity",
+    "Activity by weekday for Support",
+    "Wellbeing trend org-wide",
+  ];
+})();
+</script>
+
+<!-- =========================================================
+     tweaks-panel — Reusable Tweaks shell + form-control helpers.
+     Owns the host protocol (edit-mode messaging); the panel only
+     surfaces inside the design host, so a standalone deployment
+     ships the default theme. useTweaks still drives accent/dark.
+     ========================================================= -->
+<script type="text/babel" data-presets="react">
+const __TWEAKS_STYLE = `
+  .twk-panel{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:280px;
+    max-height:calc(100vh - 32px);display:flex;flex-direction:column;
+    transform:scale(var(--dc-inv-zoom,1));transform-origin:bottom right;
+    background:rgba(250,249,247,.78);color:#29261b;
+    -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+    border:.5px solid rgba(255,255,255,.6);border-radius:14px;
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 12px 40px rgba(0,0,0,.18);
+    font:11.5px/1.4 ui-sans-serif,system-ui,-apple-system,sans-serif;overflow:hidden}
+  .twk-hd{display:flex;align-items:center;justify-content:space-between;
+    padding:10px 8px 10px 14px;cursor:move;user-select:none}
+  .twk-hd b{font-size:12px;font-weight:600;letter-spacing:.01em}
+  .twk-x{appearance:none;border:0;background:transparent;color:rgba(41,38,27,.55);
+    width:22px;height:22px;border-radius:6px;cursor:default;font-size:13px;line-height:1}
+  .twk-x:hover{background:rgba(0,0,0,.06);color:#29261b}
+  .twk-body{padding:2px 14px 14px;display:flex;flex-direction:column;gap:10px;
+    overflow-y:auto;overflow-x:hidden;min-height:0;
+    scrollbar-width:thin;scrollbar-color:rgba(0,0,0,.15) transparent}
+  .twk-body::-webkit-scrollbar{width:8px}
+  .twk-body::-webkit-scrollbar-track{background:transparent;margin:2px}
+  .twk-body::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:4px;
+    border:2px solid transparent;background-clip:content-box}
+  .twk-body::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,.25);
+    border:2px solid transparent;background-clip:content-box}
+  .twk-row{display:flex;flex-direction:column;gap:5px}
+  .twk-row-h{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+  .twk-lbl{display:flex;justify-content:space-between;align-items:baseline;
+    color:rgba(41,38,27,.72)}
+  .twk-lbl>span:first-child{font-weight:500}
+  .twk-val{color:rgba(41,38,27,.5);font-variant-numeric:tabular-nums}
+
+  .twk-sect{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    color:rgba(41,38,27,.45);padding:10px 0 0}
+  .twk-sect:first-child{padding-top:0}
+
+  .twk-field{appearance:none;box-sizing:border-box;width:100%;min-width:0;height:26px;padding:0 8px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:7px;
+    background:rgba(255,255,255,.6);color:inherit;font:inherit;outline:none}
+  .twk-field:focus{border-color:rgba(0,0,0,.25);background:rgba(255,255,255,.85)}
+  select.twk-field{padding-right:22px;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='rgba(0,0,0,.5)' d='M0 0h10L5 6z'/></svg>");
+    background-repeat:no-repeat;background-position:right 8px center}
+
+  .twk-slider{appearance:none;-webkit-appearance:none;width:100%;height:4px;margin:6px 0;
+    border-radius:999px;background:rgba(0,0,0,.12);outline:none}
+  .twk-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
+    width:14px;height:14px;border-radius:50%;background:#fff;
+    border:.5px solid rgba(0,0,0,.12);box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:default}
+  .twk-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;
+    background:#fff;border:.5px solid rgba(0,0,0,.12);box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:default}
+
+  .twk-seg{position:relative;display:flex;padding:2px;border-radius:8px;
+    background:rgba(0,0,0,.06);user-select:none}
+  .twk-seg-thumb{position:absolute;top:2px;bottom:2px;border-radius:6px;
+    background:rgba(255,255,255,.9);box-shadow:0 1px 2px rgba(0,0,0,.12);
+    transition:left .15s cubic-bezier(.3,.7,.4,1),width .15s}
+  .twk-seg.dragging .twk-seg-thumb{transition:none}
+  .twk-seg button{appearance:none;position:relative;z-index:1;flex:1;border:0;
+    background:transparent;color:inherit;font:inherit;font-weight:500;min-height:22px;
+    border-radius:6px;cursor:default;padding:4px 6px;line-height:1.2;
+    overflow-wrap:anywhere}
+
+  .twk-toggle{position:relative;width:32px;height:18px;border:0;border-radius:999px;
+    background:rgba(0,0,0,.15);transition:background .15s;cursor:default;padding:0}
+  .twk-toggle[data-on="1"]{background:#34c759}
+  .twk-toggle i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+  .twk-toggle[data-on="1"] i{transform:translateX(14px)}
+
+  .twk-num{display:flex;align-items:center;box-sizing:border-box;min-width:0;height:26px;padding:0 0 0 8px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:7px;background:rgba(255,255,255,.6)}
+  .twk-num-lbl{font-weight:500;color:rgba(41,38,27,.6);cursor:ew-resize;
+    user-select:none;padding-right:8px}
+  .twk-num input{flex:1;min-width:0;height:100%;border:0;background:transparent;
+    font:inherit;font-variant-numeric:tabular-nums;text-align:right;padding:0 8px 0 0;
+    outline:none;color:inherit;-moz-appearance:textfield}
+  .twk-num input::-webkit-inner-spin-button,.twk-num input::-webkit-outer-spin-button{
+    -webkit-appearance:none;margin:0}
+  .twk-num-unit{padding-right:8px;color:rgba(41,38,27,.45)}
+
+  .twk-btn{appearance:none;height:26px;padding:0 12px;border:0;border-radius:7px;
+    background:rgba(0,0,0,.78);color:#fff;font:inherit;font-weight:500;cursor:default}
+  .twk-btn:hover{background:rgba(0,0,0,.88)}
+  .twk-btn.secondary{background:rgba(0,0,0,.06);color:inherit}
+  .twk-btn.secondary:hover{background:rgba(0,0,0,.1)}
+
+  .twk-swatch{appearance:none;-webkit-appearance:none;width:56px;height:22px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:6px;padding:0;cursor:default;
+    background:transparent;flex-shrink:0}
+  .twk-swatch::-webkit-color-swatch-wrapper{padding:0}
+  .twk-swatch::-webkit-color-swatch{border:0;border-radius:5.5px}
+  .twk-swatch::-moz-color-swatch{border:0;border-radius:5.5px}
+
+  .twk-chips{display:flex;gap:6px}
+  .twk-chip{position:relative;appearance:none;flex:1;min-width:0;height:46px;
+    padding:0;border:0;border-radius:6px;overflow:hidden;cursor:default;
+    box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.06);
+    transition:transform .12s cubic-bezier(.3,.7,.4,1),box-shadow .12s}
+  .twk-chip:hover{transform:translateY(-1px);
+    box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.12)}
+  .twk-chip[data-on="1"]{box-shadow:0 0 0 1.5px rgba(0,0,0,.85),
+    0 2px 6px rgba(0,0,0,.15)}
+  .twk-chip>span{position:absolute;top:0;bottom:0;right:0;width:34%;
+    display:flex;flex-direction:column;box-shadow:-1px 0 0 rgba(0,0,0,.1)}
+  .twk-chip>span>i{flex:1;box-shadow:0 -1px 0 rgba(0,0,0,.1)}
+  .twk-chip>span>i:first-child{box-shadow:none}
+  .twk-chip svg{position:absolute;top:6px;left:6px;width:13px;height:13px;
+    filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+`;
+
+// ── useTweaks ───────────────────────────────────────────────────────────────
+// Single source of truth for tweak values. setTweak persists via the host
+// (__edit_mode_set_keys → host rewrites the EDITMODE block on disk).
+function useTweaks(defaults) {
+  const [values, setValues] = React.useState(defaults);
+  // Accepts either setTweak('key', value) or setTweak({ key: value, ... }) so a
+  // useState-style call doesn't write a "[object Object]" key into the persisted
+  // JSON block.
+  const setTweak = React.useCallback((keyOrEdits, val) => {
+    const edits = typeof keyOrEdits === 'object' && keyOrEdits !== null
+      ? keyOrEdits : { [keyOrEdits]: val };
+    setValues((prev) => ({ ...prev, ...edits }));
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits }, '*');
+    // Same-window signal so in-page listeners (deck-stage rail thumbnails)
+    // can react — the parent message only reaches the host, not peers.
+    window.dispatchEvent(new CustomEvent('tweakchange', { detail: edits }));
+  }, []);
+  return [values, setTweak];
+}
+
+// ── TweaksPanel ─────────────────────────────────────────────────────────────
+// Floating shell. Registers the protocol listener BEFORE announcing
+// availability — if the announce ran first, the host's activate could land
+// before our handler exists and the toolbar toggle would silently no-op.
+// The close button posts __edit_mode_dismissed so the host's toolbar toggle
+// flips off in lockstep; the host echoes __deactivate_edit_mode back which
+// is what actually hides the panel.
+function TweaksPanel({ title = 'Tweaks', children }) {
+  const [open, setOpen] = React.useState(false);
+  const dragRef = React.useRef(null);
+  const offsetRef = React.useRef({ x: 16, y: 16 });
+  const PAD = 16;
+
+  const clampToViewport = React.useCallback(() => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    const maxRight = Math.max(PAD, window.innerWidth - w - PAD);
+    const maxBottom = Math.max(PAD, window.innerHeight - h - PAD);
+    offsetRef.current = {
+      x: Math.min(maxRight, Math.max(PAD, offsetRef.current.x)),
+      y: Math.min(maxBottom, Math.max(PAD, offsetRef.current.y)),
+    };
+    panel.style.right = offsetRef.current.x + 'px';
+    panel.style.bottom = offsetRef.current.y + 'px';
+  }, []);
+
+  React.useEffect(() => {
+    if (!open) return;
+    clampToViewport();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', clampToViewport);
+      return () => window.removeEventListener('resize', clampToViewport);
+    }
+    const ro = new ResizeObserver(clampToViewport);
+    ro.observe(document.documentElement);
+    return () => ro.disconnect();
+  }, [open, clampToViewport]);
+
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      const t = e?.data?.type;
+      if (t === '__activate_edit_mode') setOpen(true);
+      else if (t === '__deactivate_edit_mode') setOpen(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const dismiss = () => {
+    setOpen(false);
+    window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*');
+  };
+
+  const onDragStart = (e) => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const r = panel.getBoundingClientRect();
+    const sx = e.clientX, sy = e.clientY;
+    const startRight = window.innerWidth - r.right;
+    const startBottom = window.innerHeight - r.bottom;
+    const move = (ev) => {
+      offsetRef.current = {
+        x: startRight - (ev.clientX - sx),
+        y: startBottom - (ev.clientY - sy),
+      };
+      clampToViewport();
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+
+  if (!open) return null;
+  return (
+    <>
+      <style>{__TWEAKS_STYLE}</style>
+      <div ref={dragRef} className="twk-panel" data-omelette-chrome=""
+           style={{ right: offsetRef.current.x, bottom: offsetRef.current.y }}>
+        <div className="twk-hd" onMouseDown={onDragStart}>
+          <b>{title}</b>
+          <button className="twk-x" aria-label="Close tweaks"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={dismiss}>✕</button>
+        </div>
+        <div className="twk-body">
+          {children}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ── Layout helpers ──────────────────────────────────────────────────────────
+
+function TweakSection({ label, children }) {
+  return (
+    <>
+      <div className="twk-sect">{label}</div>
+      {children}
+    </>
+  );
+}
+
+function TweakRow({ label, value, children, inline = false }) {
+  return (
+    <div className={inline ? 'twk-row twk-row-h' : 'twk-row'}>
+      <div className="twk-lbl">
+        <span>{label}</span>
+        {value != null && <span className="twk-val">{value}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+// ── Controls ────────────────────────────────────────────────────────────────
+
+function TweakSlider({ label, value, min = 0, max = 100, step = 1, unit = '', onChange }) {
+  return (
+    <TweakRow label={label} value={`${value}${unit}`}>
+      <input type="range" className="twk-slider" min={min} max={max} step={step}
+             value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    </TweakRow>
+  );
+}
+
+function TweakToggle({ label, value, onChange }) {
+  return (
+    <div className="twk-row twk-row-h">
+      <div className="twk-lbl"><span>{label}</span></div>
+      <button type="button" className="twk-toggle" data-on={value ? '1' : '0'}
+              role="switch" aria-checked={!!value}
+              onClick={() => onChange(!value)}><i /></button>
+    </div>
+  );
+}
+
+function TweakRadio({ label, value, options, onChange }) {
+  const trackRef = React.useRef(null);
+  const [dragging, setDragging] = React.useState(false);
+  // The active value is read by pointer-move handlers attached for the lifetime
+  // of a drag — ref it so a stale closure doesn't fire onChange for every move.
+  const valueRef = React.useRef(value);
+  valueRef.current = value;
+
+  // Segments wrap mid-word once per-segment width runs out. The track is
+  // ~248px (280 panel − 28 body pad − 4 seg pad), each button loses 12px
+  // to its own padding, and 11.5px system-ui averages ~6.3px/char — so 2
+  // options fit ~16 chars each, 3 fit ~10. Past that (or >3 options), fall
+  // back to a dropdown rather than wrap.
+  const labelLen = (o) => String(typeof o === 'object' ? o.label : o).length;
+  const maxLen = options.reduce((m, o) => Math.max(m, labelLen(o)), 0);
+  const fitsAsSegments = maxLen <= ({ 2: 16, 3: 10 }[options.length] ?? 0);
+  if (!fitsAsSegments) {
+    // <select> emits strings — map back to the original option value so the
+    // fallback stays type-preserving (numbers, booleans) like the segment path.
+    const resolve = (s) => {
+      const m = options.find((o) => String(typeof o === 'object' ? o.value : o) === s);
+      return m === undefined ? s : typeof m === 'object' ? m.value : m;
+    };
+    return <TweakSelect label={label} value={value} options={options}
+                        onChange={(s) => onChange(resolve(s))} />;
+  }
+  const opts = options.map((o) => (typeof o === 'object' ? o : { value: o, label: o }));
+  const idx = Math.max(0, opts.findIndex((o) => o.value === value));
+  const n = opts.length;
+
+  const segAt = (clientX) => {
+    const r = trackRef.current.getBoundingClientRect();
+    const inner = r.width - 4;
+    const i = Math.floor(((clientX - r.left - 2) / inner) * n);
+    return opts[Math.max(0, Math.min(n - 1, i))].value;
+  };
+
+  const onPointerDown = (e) => {
+    setDragging(true);
+    const v0 = segAt(e.clientX);
+    if (v0 !== valueRef.current) onChange(v0);
+    const move = (ev) => {
+      if (!trackRef.current) return;
+      const v = segAt(ev.clientX);
+      if (v !== valueRef.current) onChange(v);
+    };
+    const up = () => {
+      setDragging(false);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  return (
+    <TweakRow label={label}>
+      <div ref={trackRef} role="radiogroup" onPointerDown={onPointerDown}
+           className={dragging ? 'twk-seg dragging' : 'twk-seg'}>
+        <div className="twk-seg-thumb"
+             style={{ left: `calc(2px + ${idx} * (100% - 4px) / ${n})`,
+                      width: `calc((100% - 4px) / ${n})` }} />
+        {opts.map((o) => (
+          <button key={o.value} type="button" role="radio" aria-checked={o.value === value}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </TweakRow>
+  );
+}
+
+function TweakSelect({ label, value, options, onChange }) {
+  return (
+    <TweakRow label={label}>
+      <select className="twk-field" value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => {
+          const v = typeof o === 'object' ? o.value : o;
+          const l = typeof o === 'object' ? o.label : o;
+          return <option key={v} value={v}>{l}</option>;
+        })}
+      </select>
+    </TweakRow>
+  );
+}
+
+function TweakText({ label, value, placeholder, onChange }) {
+  return (
+    <TweakRow label={label}>
+      <input className="twk-field" type="text" value={value} placeholder={placeholder}
+             onChange={(e) => onChange(e.target.value)} />
+    </TweakRow>
+  );
+}
+
+function TweakNumber({ label, value, min, max, step = 1, unit = '', onChange }) {
+  const clamp = (n) => {
+    if (min != null && n < min) return min;
+    if (max != null && n > max) return max;
+    return n;
+  };
+  const startRef = React.useRef({ x: 0, val: 0 });
+  const onScrubStart = (e) => {
+    e.preventDefault();
+    startRef.current = { x: e.clientX, val: value };
+    const decimals = (String(step).split('.')[1] || '').length;
+    const move = (ev) => {
+      const dx = ev.clientX - startRef.current.x;
+      const raw = startRef.current.val + dx * step;
+      const snapped = Math.round(raw / step) * step;
+      onChange(clamp(Number(snapped.toFixed(decimals))));
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  return (
+    <div className="twk-num">
+      <span className="twk-num-lbl" onPointerDown={onScrubStart}>{label}</span>
+      <input type="number" value={value} min={min} max={max} step={step}
+             onChange={(e) => onChange(clamp(Number(e.target.value)))} />
+      {unit && <span className="twk-num-unit">{unit}</span>}
+    </div>
+  );
+}
+
+// Relative-luminance contrast pick — checkmarks drawn over a swatch need to
+// read on both #111 and #fafafa without per-option configuration. Hex input
+// only (#rgb / #rrggbb); named or rgb()/hsl() colors fall through to "light".
+function __twkIsLight(hex) {
+  const h = String(hex).replace('#', '');
+  const x = h.length === 3 ? h.replace(/./g, (c) => c + c) : h.padEnd(6, '0');
+  const n = parseInt(x.slice(0, 6), 16);
+  if (Number.isNaN(n)) return true;
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return r * 299 + g * 587 + b * 114 > 148000;
+}
+
+const __TwkCheck = ({ light }) => (
+  <svg viewBox="0 0 14 14" aria-hidden="true">
+    <path d="M3 7.2 5.8 10 11 4.2" fill="none" strokeWidth="2.2"
+          strokeLinecap="round" strokeLinejoin="round"
+          stroke={light ? 'rgba(0,0,0,.78)' : '#fff'} />
+  </svg>
+);
+
+// TweakColor — curated color/palette picker. Each option is either a single
+// hex string or an array of 1-5 hex strings; the card adapts — a lone color
+// renders solid, a palette renders colors[0] as the hero (left ~2/3) with the
+// rest stacked in a sharp column on the right. onChange emits the
+// option in the shape it was passed (string stays string, array stays array).
+// Without options it falls back to the native color input for back-compat.
+function TweakColor({ label, value, options, onChange }) {
+  if (!options || !options.length) {
+    return (
+      <div className="twk-row twk-row-h">
+        <div className="twk-lbl"><span>{label}</span></div>
+        <input type="color" className="twk-swatch" value={value}
+               onChange={(e) => onChange(e.target.value)} />
+      </div>
+    );
+  }
+  // Native <input type=color> emits lowercase hex per the HTML spec, so
+  // compare case-insensitively. String() guards JSON.stringify(undefined),
+  // which returns the primitive undefined (no .toLowerCase).
+  const key = (o) => String(JSON.stringify(o)).toLowerCase();
+  const cur = key(value);
+  return (
+    <TweakRow label={label}>
+      <div className="twk-chips" role="radiogroup">
+        {options.map((o, i) => {
+          const colors = Array.isArray(o) ? o : [o];
+          const [hero, ...rest] = colors;
+          const sup = rest.slice(0, 4);
+          const on = key(o) === cur;
+          return (
+            <button key={i} type="button" className="twk-chip" role="radio"
+                    aria-checked={on} data-on={on ? '1' : '0'}
+                    aria-label={colors.join(', ')} title={colors.join(' · ')}
+                    style={{ background: hero }}
+                    onClick={() => onChange(o)}>
+              {sup.length > 0 && (
+                <span>
+                  {sup.map((c, j) => <i key={j} style={{ background: c }} />)}
+                </span>
+              )}
+              {on && <__TwkCheck light={__twkIsLight(hero)} />}
+            </button>
+          );
+        })}
+      </div>
+    </TweakRow>
+  );
+}
+
+function TweakButton({ label, onClick, secondary = false }) {
+  return (
+    <button type="button" className={secondary ? 'twk-btn secondary' : 'twk-btn'}
+            onClick={onClick}>{label}</button>
+  );
+}
+
+Object.assign(window, {
+  useTweaks, TweaksPanel, TweakSection, TweakRow,
+  TweakSlider, TweakToggle, TweakRadio, TweakSelect,
+  TweakText, TweakNumber, TweakColor, TweakButton,
+});
+</script>
+
+<!-- =========================================================
+     viz — Dynamic visualization components
+     Rendered by the chat in response to query intent.
+     All SVG, animate on mount. Exported to window.
+     ========================================================= -->
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useMemo } = React;
+
+// data-viz categorical palette (reads CSS custom props, with fallback)
+function dvColor(i) {
+  const arr = ["--dv-1", "--dv-2", "--dv-3", "--dv-4", "--dv-5", "--dv-6"];
+  return `var(${arr[i % arr.length]})`;
+}
+
+function useMounted() {
+  const [m, setM] = useState(false);
+  useEffect(() => { const id = setTimeout(() => setM(true), 40); return () => clearTimeout(id); }, []);
+  return m;
+}
+
+/* ---------- Card shell ------------------------------------- */
+function VizCard({ title, children, actions }) {
+  return (
+    <div className="viz-card">
+      {title && (
+        <div className="viz-card__head">
+          <span className="viz-card__title">{title}</span>
+          {actions}
+        </div>
+      )}
+      <div className="viz-card__body">{children}</div>
+    </div>
+  );
+}
+
+/* ---------- Line chart ------------------------------------- */
+function LineChartCard({ title, labels, datasets, unit = "", compact = false }) {
+  const mounted = useMounted();
+  const W = 720, H = compact ? 150 : 230, PADL = 38, PADR = 14, PADT = 14, PADB = 26;
+  const all = datasets.flatMap((d) => d.values);
+  const min = Math.floor(Math.min(...all) / 5) * 5;
+  const max = Math.ceil(Math.max(...all) / 5) * 5;
+  const x = (i) => PADL + (i / (labels.length - 1)) * (W - PADL - PADR);
+  const y = (v) => PADT + (1 - (v - min) / (max - min || 1)) * (H - PADT - PADB);
+  const ticks = 4;
+
+  return (
+    <VizCard title={title}>
+      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title}>
+        {Array.from({ length: ticks + 1 }).map((_, i) => {
+          const v = min + (i / ticks) * (max - min);
+          const yy = y(v);
+          return (
+            <g key={i}>
+              <line x1={PADL} y1={yy} x2={W - PADR} y2={yy} className="grid" />
+              <text x={PADL - 8} y={yy + 3} className="axis" textAnchor="end">{Math.round(v)}</text>
+            </g>
+          );
+        })}
+        {labels.map((l, i) => (
+          (compact && i % 2 !== 0) ? null :
+          <text key={l} x={x(i)} y={H - 8} className="axis" textAnchor="middle">{l}</text>
+        ))}
+        {datasets.map((d, di) => {
+          const pts = d.values.map((v, i) => [x(i), y(v)]);
+          const path = pts.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+          const area = path + ` L ${x(labels.length - 1)} ${H - PADB} L ${PADL} ${H - PADB} Z`;
+          const col = d.emphasis ? "var(--accent)" : dvColor(di);
+          const len = 1400;
+          return (
+            <g key={d.key}>
+              {d.emphasis && <path d={area} fill={col} opacity="0.08" />}
+              <path d={path} fill="none" stroke={col} strokeWidth={d.emphasis ? 2.6 : 2}
+                strokeLinecap="round" strokeLinejoin="round"
+                style={{ strokeDasharray: len, strokeDashoffset: mounted ? 0 : len, transition: "stroke-dashoffset 900ms cubic-bezier(.4,0,.2,1)" }} />
+              {pts.map((p, i) => (i === pts.length - 1) && (
+                <circle key={i} cx={p[0]} cy={p[1]} r="3.5" fill={col}
+                  style={{ opacity: mounted ? 1 : 0, transition: "opacity 400ms 600ms" }} />
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+      {datasets.length > 1 && (
+        <div className="legend">
+          {datasets.map((d, di) => (
+            <span key={d.key} className="legend__item">
+              <i style={{ background: d.emphasis ? "var(--accent)" : dvColor(di) }} />{d.label}
+            </span>
+          ))}
+        </div>
+      )}
+    </VizCard>
+  );
+}
+
+/* ---------- Bar chart (horizontal ranking) ----------------- */
+function BarChartCard({ title, rows, unit = "" }) {
+  const mounted = useMounted();
+  const max = Math.max(...rows.map((r) => r.value));
+  return (
+    <VizCard title={title}>
+      <div className="bars">
+        {rows.map((r, i) => (
+          <div className="bar-row" key={r.key}>
+            <span className="bar-row__label">{r.label}</span>
+            <div className="bar-row__track">
+              <div className="bar-row__fill" style={{
+                width: mounted ? `${(r.value / max) * 100}%` : "0%",
+                background: dvColor(i),
+                transitionDelay: `${i * 70}ms`,
+              }} />
+            </div>
+            <span className="bar-row__val">{r.value}{unit}</span>
+          </div>
+        ))}
+      </div>
+    </VizCard>
+  );
+}
+
+/* ---------- Stat cards ------------------------------------- */
+function Sparkline({ values, color }) {
+  const W = 96, H = 28;
+  const min = Math.min(...values), max = Math.max(...values);
+  const x = (i) => (i / (values.length - 1)) * W;
+  const y = (v) => H - ((v - min) / (max - min || 1)) * (H - 4) - 2;
+  const path = values.map((v, i) => (i === 0 ? "M" : "L") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join(" ");
+  return (
+    <svg className="spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+      <path d={path} fill="none" stroke={color || "var(--accent)"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function StatCards({ stats }) {
+  return (
+    <div className="stat-grid">
+      {stats.map((s, i) => (
+        <div className="stat" key={i}>
+          <div className="stat__label">{s.label}</div>
+          <div className="stat__value">
+            {s.value}{s.unit ? <span className="stat__unit">{s.unit}</span> : null}
+          </div>
+          <div className="stat__foot">
+            {s.delta != null && (
+              <span className={`delta delta--${s.tone || "pos"}`}>
+                {s.tone === "neg" ? "▼" : "▲"} {Math.abs(s.delta)}
+              </span>
+            )}
+            {s.spark && <Sparkline values={s.spark} color={s.tone === "neg" ? "var(--neg)" : "var(--accent)"} />}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Heatmap ---------------------------------------- */
+function HeatmapCard({ title, days, rows }) {
+  function shade(v) {
+    const t = Math.max(0, Math.min(1, (v - 20) / 80));
+    return `color-mix(in oklab, var(--accent) ${Math.round(t * 92 + 8)}%, var(--surface))`;
+  }
+  return (
+    <VizCard title={title}>
+      <div className="heatmap" style={{ gridTemplateColumns: `120px repeat(${days.length}, 1fr)` }}>
+        <div className="heatmap__corner" />
+        {days.map((d) => <div key={d} className="heatmap__day">{d}</div>)}
+        {rows.map((r) => (
+          <React.Fragment key={r.team}>
+            <div className="heatmap__rowlabel">{r.teamName}</div>
+            {r.row.map((v, i) => (
+              <div key={i} className="heatmap__cell" style={{ background: shade(v), color: v > 55 ? "#fff" : "var(--text)" }} title={`${r.teamName} · ${days[i]}: ${v}`}>
+                <span>{v}</span>
+              </div>
+            ))}
+          </React.Fragment>
+        ))}
+      </div>
+    </VizCard>
+  );
+}
+
+/* ---------- Data table (sortable) -------------------------- */
+function DataTableCard({ title, rows }) {
+  const [sort, setSort] = useState({ key: "productivity", dir: -1 });
+  const cols = [
+    { key: "name", label: "Name", align: "left" },
+    { key: "teamName", label: "Team", align: "left" },
+    { key: "role", label: "Role", align: "left" },
+    { key: "productivity", label: "Prod.", align: "right" },
+    { key: "delta", label: "Δ wk", align: "right" },
+    { key: "focusHours", label: "Focus h", align: "right" },
+    { key: "wellbeing", label: "Wellbeing", align: "right" },
+  ];
+  const sorted = useMemo(() => {
+    return rows.slice().sort((a, b) => {
+      const av = a[sort.key], bv = b[sort.key];
+      if (typeof av === "string") return av.localeCompare(bv) * sort.dir;
+      return (av - bv) * sort.dir;
+    });
+  }, [rows, sort]);
+  const onSort = (key) => setSort((s) => s.key === key ? { key, dir: -s.dir } : { key, dir: key === "name" || key === "role" || key === "teamName" ? 1 : -1 });
+
+  return (
+    <VizCard title={title}>
+      <div className="table-wrap">
+        <table className="dtable">
+          <thead>
+            <tr>
+              {cols.map((c) => (
+                <th key={c.key} style={{ textAlign: c.align }} onClick={() => onSort(c.key)} className={sort.key === c.key ? "is-sorted" : ""}>
+                  {c.label}{sort.key === c.key ? <span className="caret">{sort.dir === -1 ? "↓" : "↑"}</span> : null}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((p) => (
+              <tr key={p.id}>
+                <td className="cell-name">{p.name}</td>
+                <td className="cell-muted">{p.teamName}</td>
+                <td className="cell-muted">{p.role}</td>
+                <td style={{ textAlign: "right" }} className="cell-mono">{p.productivity}</td>
+                <td style={{ textAlign: "right" }} className="cell-mono">
+                  <span className={p.delta >= 0 ? "delta delta--pos" : "delta delta--neg"}>{p.delta >= 0 ? "+" : ""}{p.delta}</span>
+                </td>
+                <td style={{ textAlign: "right" }} className="cell-mono">{p.focusHours}</td>
+                <td style={{ textAlign: "right" }}>
+                  <span className="wb-pill" style={{ "--wb": p.wellbeing }}>{p.wellbeing}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </VizCard>
+  );
+}
+
+/* ---------- Flags / check-ins ------------------------------ */
+function FlagsCard({ title, rows }) {
+  return (
+    <VizCard title={title}>
+      {rows.length === 0 ? (
+        <div className="empty">No one is currently flagged. 🎉</div>
+      ) : (
+        <div className="flags">
+          {rows.map((p) => {
+            const reason = p.wellbeing < 58 ? "Low wellbeing index" : "Sharp productivity drop";
+            return (
+              <div className="flag" key={p.id}>
+                <div className="flag__avatar" aria-hidden>{p.name.split(" ").map((s) => s[0]).join("")}</div>
+                <div className="flag__main">
+                  <div className="flag__name">{p.name} <span className="flag__role">· {p.role}, {p.teamName}</span></div>
+                  <div className="flag__reason">{reason} · wellbeing {p.wellbeing} · Δ {p.delta >= 0 ? "+" : ""}{p.delta} this week</div>
+                </div>
+                <button className="flag__cta">Schedule 1:1</button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </VizCard>
+  );
+}
+
+/* ---------- Block renderer --------------------------------- */
+function BlockRenderer({ block }) {
+  switch (block.type) {
+    case "line": return <LineChartCard {...block.props} />;
+    case "bar": return <BarChartCard {...block.props} />;
+    case "stat": return <StatCards {...block.props} />;
+    case "heatmap": return <HeatmapCard {...block.props} />;
+    case "table": return <DataTableCard {...block.props} />;
+    case "flags": return <FlagsCard {...block.props} />;
+    default: return null;
+  }
+}
+
+Object.assign(window, {
+  VizCard, LineChartCard, BarChartCard, StatCards, Sparkline,
+  HeatmapCard, DataTableCard, FlagsCard, BlockRenderer,
+});
+</script>
+
+<!-- =========================================================
+     app — Conversational People Productivity Dashboard
+     Chat thread with inline dynamically-rendered visualizations.
+     ========================================================= -->
+<script type="text/babel" data-presets="react">
+const { useState: useStateA, useEffect: useEffectA, useRef: useRefA, useCallback } = React;
+
+const INTENT_LABEL = {
+  trend: "Trend analysis", compare: "Comparison", table: "People list",
+  heatmap: "Activity pattern", summary: "Summary", flag: "Risk scan",
+};
+
+/* ---------- interpretation chip (NLP routing transparency) -- */
+function InterpretChip({ intent, entities }) {
+  return (
+    <div className="interpret">
+      <span className="interpret__route">Routed</span>
+      <span className="interpret__pill">{INTENT_LABEL[intent] || intent}</span>
+      <span className="interpret__sep">·</span>
+      <span className="interpret__kv">{entities.metricLabel}</span>
+      <span className="interpret__sep">·</span>
+      <span className="interpret__kv">{entities.teamName}</span>
+      <span className="interpret__sep">·</span>
+      <span className="interpret__kv">{entities.period}</span>
+    </div>
+  );
+}
+
+/* ---------- one message ------------------------------------ */
+function Message({ msg }) {
+  if (msg.role === "user") {
+    return (
+      <div className="msg msg--user">
+        <div className="bubble">{msg.text}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="msg msg--bot">
+      <div className="bot-avatar" aria-hidden>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 3v3M5.5 7.5 7 9M18.5 7.5 17 9" />
+          <rect x="5" y="9" width="14" height="10" rx="3" />
+          <circle cx="9.5" cy="14" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="14.5" cy="14" r="1.2" fill="currentColor" stroke="none" />
+        </svg>
+      </div>
+      <div className="bot-body">
+        {msg.plan && <InterpretChip intent={msg.plan.intent} entities={msg.plan.entities} />}
+        {msg.plan && <p className="narrative">{msg.plan.narrative}</p>}
+        {msg.plan && msg.plan.blocks.map((b, i) => (
+          <div className="block-anim" key={i} style={{ animationDelay: `${i * 90}ms` }}>
+            <BlockRenderer block={b} />
+          </div>
+        ))}
+        {msg.followups && (
+          <div className="followups">
+            {msg.followups.map((f) => (
+              <button key={f} className="chip chip--ghost" onClick={() => msg.onFollow(f)}>{f}</button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- typing indicator ------------------------------- */
+function Thinking({ stage }) {
+  return (
+    <div className="msg msg--bot">
+      <div className="bot-avatar" aria-hidden>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 3v3M5.5 7.5 7 9M18.5 7.5 17 9" /><rect x="5" y="9" width="14" height="10" rx="3" />
+          <circle cx="9.5" cy="14" r="1.2" fill="currentColor" stroke="none" /><circle cx="14.5" cy="14" r="1.2" fill="currentColor" stroke="none" />
+        </svg>
+      </div>
+      <div className="bot-body">
+        <div className="thinking">
+          <span className="thinking__stage">{stage}</span>
+          <span className="dots"><i></i><i></i><i></i></span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const FOLLOWUPS = {
+  trend: ["Compare this across all teams", "Who's driving the change?"],
+  compare: ["Show the trend for the top team", "List people in the lowest team"],
+  table: ["Who might need a check-in?", "Show wellbeing trend"],
+  heatmap: ["Compare productivity across teams", "How are we doing this week?"],
+  summary: ["Show the productivity trend", "Who might need a check-in?"],
+  flag: ["Show wellbeing trend org-wide", "List everyone in that team"],
+};
+
+const STAGES = ["Parsing intent…", "Routing to data…", "Querying dataset…", "Composing view…"];
+
+/* ---------- main app --------------------------------------- */
+function ChatApp({ tweaks }) {
+  const greeting = {
+    id: "greet", role: "bot",
+    plan: {
+      intent: "summary",
+      entities: { metricLabel: "Productivity index", teamName: "the whole org", period: "week W24", metric: "productivity" },
+      narrative: "Here's where the org stands this week. Ask me anything about productivity, focus, wellbeing or team trends — I'll pull the data and render the right view.",
+      blocks: window.routeQuery("how are we doing this week").blocks,
+    },
+  };
+  const [messages, setMessages] = useStateA([greeting]);
+  const [input, setInput] = useStateA("");
+  const [thinking, setThinking] = useStateA(false);
+  const [stage, setStage] = useStateA(STAGES[0]);
+  const [convos] = useStateA([
+    { id: "c1", title: "This week's snapshot", active: true },
+    { id: "c2", title: "Engineering deep-dive" },
+    { id: "c3", title: "Q2 wellbeing review" },
+    { id: "c4", title: "Sales ramp analysis" },
+  ]);
+  const threadRef = useRefA(null);
+  const taRef = useRefA(null);
+
+  useEffectA(() => {
+    if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight;
+  }, [messages, thinking]);
+
+  const submit = useCallback((text) => {
+    const q = (text || "").trim();
+    if (!q || thinking) return;
+    const uid = "u" + Date.now();
+    setMessages((m) => [...m, { id: uid, role: "user", text: q }]);
+    setInput("");
+    setThinking(true);
+    // animate routing stages
+    let si = 0;
+    setStage(STAGES[0]);
+    const stageTimer = setInterval(() => { si++; if (si < STAGES.length) setStage(STAGES[si]); }, 230);
+    setTimeout(() => {
+      clearInterval(stageTimer);
+      const plan = window.routeQuery(q);
+      const bid = "b" + Date.now();
+      setThinking(false);
+      setMessages((m) => [...m, {
+        id: bid, role: "bot", plan,
+        followups: FOLLOWUPS[plan.intent] || [],
+        onFollow: (f) => submit(f),
+      }]);
+    }, 1050);
+  }, [thinking]);
+
+  const onKey = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(input); }
+  };
+
+  return (
+    <div className={`app density-${tweaks.density} layout-${tweaks.layout}`}>
+      {/* ---- left rail ---- */}
+      <aside className="rail">
+        <div className="rail__brand">
+          <div className="brand-mark" aria-hidden>
+            <svg viewBox="0 0 28 28" width="28" height="28">
+              <rect x="1" y="1" width="26" height="26" rx="8" fill="var(--accent)" />
+              <path d="M8 18.5V13M14 18.5V9.5M20 18.5v-3.5" stroke="white" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+          </div>
+          <div className="brand-text">
+            <strong>Cadence</strong>
+            <span>People Insights</span>
+          </div>
+        </div>
+
+        <button className="rail__new" onClick={() => setMessages([greeting])}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+          <span>New conversation</span>
+        </button>
+
+        <div className="rail__section">Recent</div>
+        <nav className="rail__convos">
+          {convos.map((c) => (
+            <button key={c.id} className={`convo ${c.active ? "is-active" : ""}`}>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+              <span>{c.title}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div className="rail__section">Dataset</div>
+        <div className="dataset-card">
+          <div className="dataset-card__row">
+            <span className="dataset-card__dot" /> people_metrics_2026
+          </div>
+          <div className="dataset-card__meta">{window.HRData.org.headcount} employees · 5 teams · 12 weeks</div>
+          <div className="dataset-card__meta dim">Last sync · today, 06:00</div>
+        </div>
+
+        <div className="rail__foot">
+          <div className="user-chip">
+            <div className="user-chip__avatar">RH</div>
+            <div className="user-chip__text"><strong>Riya Holt</strong><span>People Ops Lead</span></div>
+          </div>
+        </div>
+      </aside>
+
+      {/* ---- main ---- */}
+      <main className="main">
+        <header className="topbar">
+          <div className="topbar__title">
+            <h1>People Productivity</h1>
+            <span className="topbar__sub">Ask in plain language · answers render as live views</span>
+          </div>
+          <div className="topbar__actions">
+            <a className="topbar__link" href="Architecture.html">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>
+              Architecture
+            </a>
+            <span className="topbar__divider" />
+            <span className="status-dot" /> Live data
+          </div>
+        </header>
+
+        <div className="thread" ref={threadRef}>
+          <div className="thread__inner">
+            {messages.map((m) => <Message key={m.id} msg={m} />)}
+            {thinking && <Thinking stage={stage} />}
+          </div>
+        </div>
+
+        <div className="composer">
+          <div className="composer__inner">
+            <div className="suggested">
+              {window.SUGGESTED.map((s) => (
+                <button key={s} className="chip" onClick={() => submit(s)}>{s}</button>
+              ))}
+            </div>
+            <div className="inputbar">
+              <textarea
+                ref={taRef}
+                rows="1"
+                value={input}
+                placeholder="Ask about productivity, focus, wellbeing, or a team…"
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={onKey}
+              />
+              <button className="send" disabled={!input.trim() || thinking} onClick={() => submit(input)} aria-label="Send">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </button>
+            </div>
+            <div className="composer__hint">This is a prototype on synthetic data. Insights are conversation prompts, not performance verdicts.</div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+window.ChatApp = ChatApp;
+</script>
+
+<!-- =========================================================
+     Root — wires the design tokens (theme/accent) + Tweaks panel
+     ========================================================= -->
+<script type="text/babel" data-presets="react">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "dark": false,
+  "accent": "#5b54e8",
+  "density": "regular",
+  "layout": "rail"
+}/*EDITMODE-END*/;
+
+function Root() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+
+  React.useEffect(() => {
+    document.documentElement.setAttribute("data-theme", t.dark ? "dark" : "light");
+    document.documentElement.style.setProperty("--accent", t.accent);
+  }, [t.dark, t.accent]);
+
+  const layoutDensity = t.density === "compact" ? "compact" : "comfortable";
+
+  return (
+    <React.Fragment>
+      <ChatApp tweaks={{ density: layoutDensity, layout: t.layout }} />
+      <TweaksPanel>
+        <TweakSection label="Theme" />
+        <TweakToggle label="Dark mode" value={t.dark} onChange={(v) => setTweak("dark", v)} />
+        <TweakColor label="Accent" value={t.accent}
+          options={["#5b54e8", "#2563eb", "#0d9488", "#dc6803", "#db2777", "#475569"]}
+          onChange={(v) => setTweak("accent", v)} />
+        <TweakSection label="Layout" />
+        <TweakRadio label="Density" value={t.density} options={["compact", "comfortable"]} onChange={(v) => setTweak("density", v)} />
+        <TweakRadio label="Chat layout" value={t.layout} options={["rail", "focus"]} onChange={(v) => setTweak("layout", v)} />
+      </TweaksPanel>
+    </React.Fragment>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<Root />);
+</script>
+</body>
+</html>
